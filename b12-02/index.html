@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base Representation Research Testbed</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .workload-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .workload-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .workload-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .workload-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.4em;
+        }
+
+        .workload-card p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .workload-card .expected {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .button:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .button.secondary {
+            background: #764ba2;
+        }
+
+        .button.secondary:hover {
+            background: #653a8e;
+        }
+
+        .control-panel {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-panel label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .control-panel input {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .metrics-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .metrics-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .metrics-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .metrics-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .metric-positive {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .metric-negative {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .metric-neutral {
+            color: #666;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .chart-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .chart-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .router-stats {
+            background: #e8f4f8;
+            border-left: 4px solid #17a2b8;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .router-stats h3 {
+            color: #17a2b8;
+            margin-bottom: 15px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .stat-item .label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-item .value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #17a2b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔬 Base Representation Research Testbed</h1>
+            <p>Experimental platform for comparative analysis of numerical representations</p>
+        </div>
+
+        <div class="content">
+            <div class="section">
+                <h2>🎯 Workloads</h2>
+                <div class="control-panel">
+                    <label for="dataSize">Data Size:</label>
+                    <input type="number" id="dataSize" value="10000" min="100" max="1000000">
+                    <button class="button" onclick="runAllWorkloads()">Run Complete Suite</button>
+                    <button class="button secondary" onclick="runAdaptiveMode()">Adaptive Router Mode</button>
+                </div>
+
+                <div class="workload-grid">
+                    <div class="workload-card" onclick="runWorkload('integer')">
+                        <h3>🔢 Integer Operations</h3>
+                        <p>Pure integer arithmetic: addition, multiplication, modulo</p>
+                        <div class="expected">Expected: Binary dominates (10-20% faster)</div>
+                        <button class="button">Execute</button>
+                    </div>
+
+                    <div class="workload-card" onclick="runWorkload('fractional')">
+                        <h3>🔷 Fractional Arithmetic</h3>
+                        <p>Operations with 1/3, 1/4, 1/6 fractions</p>
+                        <div class="expected">Expected: Base 12 reduces errors by 2-5%</div>
+                        <button class="button">Execute</button>
+                    </div>
+
+                    <div class="workload-card" onclick="runWorkload('complex')">
+                        <h3>🌀 Complex Rotations</h3>
+                        <p>90° rotations (multiply by i)</p>
+                        <div class="expected">Expected: Base 2i is 10-15% faster</div>
+                        <button class="button">Execute</button>
+                    </div>
+
+                    <div class="workload-card" onclick="runWorkload('fft')">
+                        <h3>📊 FFT Transform</h3>
+                        <p>Fast Fourier Transform with twiddle factors</p>
+                        <div class="expected">Expected: Base 2i advantages in complex multiplication</div>
+                        <button class="button">Execute</button>
+                    </div>
+
+                    <div class="workload-card" onclick="runWorkload('image_rotation')">
+                        <h3>🖼️ Image Rotation</h3>
+                        <p>90° image rotation using coordinate transforms</p>
+                        <div class="expected">Expected: Base 2i excels at geometric rotations</div>
+                        <button class="button">Execute</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section results" id="resultsSection" style="display:none;">
+                <h2>📈 Results</h2>
+                <div id="loadingIndicator" class="loading" style="display:none;">
+                    <div class="spinner"></div>
+                    <p>Running benchmark...</p>
+                </div>
+                <div id="resultsContent"></div>
+                <div id="chartsContainer" class="charts-container"></div>
+            </div>
+
+            <div class="section" id="routerSection" style="display:none;">
+                <h2>🤖 Adaptive Router Statistics</h2>
+                <div id="routerStats" class="router-stats"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import init, { TestbedEngine } from './pkg/base_representation_testbed.js';
+
+        let engine = null;
+        let charts = {};
+
+        async function initWasm() {
+            await init();
+            engine = new TestbedEngine();
+            console.log('Testbed engine initialized');
+        }
+
+        window.runWorkload = async function(workloadName) {
+            if (!engine) {
+                await initWasm();
+            }
+
+            const size = parseInt(document.getElementById('dataSize').value);
+            const resultsSection = document.getElementById('resultsSection');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultsContent = document.getElementById('resultsContent');
+
+            resultsSection.style.display = 'block';
+            loadingIndicator.style.display = 'block';
+            resultsContent.innerHTML = '';
+
+            setTimeout(() => {
+                try {
+                    const metricsJson = engine.run_workload(workloadName, size);
+                    const metrics = JSON.parse(metricsJson);
+
+                    loadingIndicator.style.display = 'none';
+                    displayResults(workloadName, metrics);
+                    createCharts(workloadName, metrics);
+                } catch (error) {
+                    loadingIndicator.style.display = 'none';
+                    resultsContent.innerHTML = `<div style="color: red;">Error: ${error.message}</div>`;
+                }
+            }, 100);
+        };
+
+        window.runAllWorkloads = async function() {
+            if (!engine) {
+                await initWasm();
+            }
+
+            const workloads = ['integer', 'fractional', 'complex', 'fft', 'image_rotation'];
+            const resultsSection = document.getElementById('resultsSection');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultsContent = document.getElementById('resultsContent');
+
+            resultsSection.style.display = 'block';
+            loadingIndicator.style.display = 'block';
+            resultsContent.innerHTML = '';
+
+            let allMetrics = [];
+
+            for (let workload of workloads) {
+                const size = parseInt(document.getElementById('dataSize').value);
+                const metricsJson = engine.run_workload(workload, size);
+                const metrics = JSON.parse(metricsJson);
+                allMetrics.push({ name: workload, metrics });
+            }
+
+            loadingIndicator.style.display = 'none';
+            displayAllResults(allMetrics);
+            createComparisonCharts(allMetrics);
+        };
+
+        window.runAdaptiveMode = async function() {
+            if (!engine) {
+                await initWasm();
+            }
+
+            const workloads = ['integer', 'fractional', 'complex', 'fft', 'image_rotation'];
+            const size = parseInt(document.getElementById('dataSize').value);
+            const routerSection = document.getElementById('routerSection');
+            const routerStats = document.getElementById('routerStats');
+
+            let decisions = [];
+
+            for (let workload of workloads) {
+                const resultJson = engine.run_adaptive(workload, size);
+                const result = JSON.parse(resultJson);
+                decisions.push({ workload, result });
+            }
+
+            const statsJson = engine.get_router_stats();
+            const stats = JSON.parse(statsJson);
+
+            routerSection.style.display = 'block';
+            displayRouterResults(decisions, stats);
+        };
+
+        function displayResults(workloadName, metrics) {
+            const resultsContent = document.getElementById('resultsContent');
+
+            const speedupBase12 = metrics.binary_cycles / metrics.base12_cycles;
+            const speedupBase2i = metrics.binary_cycles / metrics.base2i_cycles;
+
+            const html = `
+                <h3>Workload: ${workloadName.toUpperCase()}</h3>
+                <table class="metrics-table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>Binary</th>
+                            <th>Base 12</th>
+                            <th>Base 2i</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Cycles</strong></td>
+                            <td>${metrics.binary_cycles.toLocaleString()}</td>
+                            <td>${metrics.base12_cycles.toLocaleString()} <span class="${speedupBase12 > 1 ? 'metric-positive' : 'metric-negative'}">(${speedupBase12.toFixed(2)}x)</span></td>
+                            <td>${metrics.base2i_cycles.toLocaleString()} <span class="${speedupBase2i > 1 ? 'metric-positive' : 'metric-negative'}">(${speedupBase2i.toFixed(2)}x)</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Energy (mJ)</strong></td>
+                            <td>${metrics.binary_energy_mj.toFixed(4)}</td>
+                            <td>${metrics.base12_energy_mj.toFixed(4)}</td>
+                            <td>${metrics.base2i_energy_mj.toFixed(4)}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cache Misses</strong></td>
+                            <td>${metrics.binary_cache_misses}</td>
+                            <td>${metrics.base12_cache_misses}</td>
+                            <td>${metrics.base2i_cache_misses}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Branch Mispredicts</strong></td>
+                            <td>${metrics.binary_branch_mispredicts}</td>
+                            <td>${metrics.base12_branch_mispredicts}</td>
+                            <td>${metrics.base2i_branch_mispredicts}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Error Corrections</strong></td>
+                            <td>${metrics.binary_corrections}</td>
+                            <td>${metrics.base12_corrections}</td>
+                            <td>${metrics.base2i_corrections}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Bits Used</strong></td>
+                            <td>${metrics.binary_bits_used.toLocaleString()}</td>
+                            <td>${metrics.base12_bits_used.toLocaleString()}</td>
+                            <td>${metrics.base2i_bits_used.toLocaleString()}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Base 2i Native Ops</strong></td>
+                            <td colspan="2">-</td>
+                            <td>${metrics.base2i_native_ops} / ${metrics.total_operations}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+
+            resultsContent.innerHTML = html;
+        }
+
+        function createCharts(workloadName, metrics) {
+            const chartsContainer = document.getElementById('chartsContainer');
+            chartsContainer.innerHTML = '';
+
+            // Clear existing charts
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+
+            // Cycles comparison
+            createBarChart('cyclesChart', 'Execution Cycles',
+                ['Binary', 'Base 12', 'Base 2i'],
+                [metrics.binary_cycles, metrics.base12_cycles, metrics.base2i_cycles]);
+
+            // Energy consumption
+            createBarChart('energyChart', 'Energy Consumption (mJ)',
+                ['Binary', 'Base 12', 'Base 2i'],
+                [metrics.binary_energy_mj, metrics.base12_energy_mj, metrics.base2i_energy_mj]);
+
+            // Performance breakdown
+            createPieChart('breakdownChart', 'Base 2i Operations Breakdown',
+                ['Native Operations', 'Conversion Operations'],
+                [metrics.base2i_native_ops, metrics.total_operations - metrics.base2i_native_ops]);
+        }
+
+        function createBarChart(id, title, labels, data) {
+            const chartsContainer = document.getElementById('chartsContainer');
+            const chartCard = document.createElement('div');
+            chartCard.className = 'chart-card';
+            chartCard.innerHTML = `<h3>${title}</h3><canvas id="${id}"></canvas>`;
+            chartsContainer.appendChild(chartCard);
+
+            const ctx = document.getElementById(id).getContext('2d');
+            charts[id] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: title,
+                        data: data,
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.7)',
+                            'rgba(255, 206, 86, 0.7)',
+                            'rgba(153, 102, 255, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(153, 102, 255, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function createPieChart(id, title, labels, data) {
+            const chartsContainer = document.getElementById('chartsContainer');
+            const chartCard = document.createElement('div');
+            chartCard.className = 'chart-card';
+            chartCard.innerHTML = `<h3>${title}</h3><canvas id="${id}"></canvas>`;
+            chartsContainer.appendChild(chartCard);
+
+            const ctx = document.getElementById(id).getContext('2d');
+            charts[id] = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            'rgba(75, 192, 192, 0.7)',
+                            'rgba(255, 99, 132, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 99, 132, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true
+                }
+            });
+        }
+
+        function displayAllResults(allMetrics) {
+            const resultsContent = document.getElementById('resultsContent');
+            let html = '<h3>Complete Suite Results</h3>';
+
+            allMetrics.forEach(({name, metrics}) => {
+                const speedupBase12 = (metrics.binary_cycles / metrics.base12_cycles).toFixed(2);
+                const speedupBase2i = (metrics.binary_cycles / metrics.base2i_cycles).toFixed(2);
+
+                html += `
+                    <h4>${name.toUpperCase()}</h4>
+                    <p>Base 12 Speedup: ${speedupBase12}x | Base 2i Speedup: ${speedupBase2i}x</p>
+                `;
+            });
+
+            resultsContent.innerHTML = html;
+        }
+
+        function createComparisonCharts(allMetrics) {
+            const chartsContainer = document.getElementById('chartsContainer');
+            chartsContainer.innerHTML = '';
+
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+
+            const workloadNames = allMetrics.map(m => m.name);
+            const binaryCycles = allMetrics.map(m => m.metrics.binary_cycles);
+            const base12Cycles = allMetrics.map(m => m.metrics.base12_cycles);
+            const base2iCycles = allMetrics.map(m => m.metrics.base2i_cycles);
+
+            // Multi-series comparison
+            createMultiSeriesChart('comparisonChart', 'Cycles Comparison Across Workloads',
+                workloadNames,
+                [
+                    { label: 'Binary', data: binaryCycles, color: 'rgba(54, 162, 235, 0.7)' },
+                    { label: 'Base 12', data: base12Cycles, color: 'rgba(255, 206, 86, 0.7)' },
+                    { label: 'Base 2i', data: base2iCycles, color: 'rgba(153, 102, 255, 0.7)' }
+                ]);
+        }
+
+        function createMultiSeriesChart(id, title, labels, datasets) {
+            const chartsContainer = document.getElementById('chartsContainer');
+            const chartCard = document.createElement('div');
+            chartCard.className = 'chart-card';
+            chartCard.style.gridColumn = '1 / -1';
+            chartCard.innerHTML = `<h3>${title}</h3><canvas id="${id}"></canvas>`;
+            chartsContainer.appendChild(chartCard);
+
+            const ctx = document.getElementById(id).getContext('2d');
+            charts[id] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: datasets.map(ds => ({
+                        label: ds.label,
+                        data: ds.data,
+                        backgroundColor: ds.color,
+                        borderColor: ds.color.replace('0.7', '1'),
+                        borderWidth: 2
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayRouterResults(decisions, stats) {
+            const routerStats = document.getElementById('routerStats');
+
+            let html = `
+                <h3>🤖 Router Statistics</h3>
+                <div class="stat-grid">
+                    <div class="stat-item">
+                        <div class="label">Total Decisions</div>
+                        <div class="value">${stats.total_decisions}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="label">Binary Selected</div>
+                        <div class="value">${stats.binary_selected}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="label">Base 12 Selected</div>
+                        <div class="value">${stats.base12_selected}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="label">Base 2i Selected</div>
+                        <div class="value">${stats.base2i_selected}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="label">Avg Speedup</div>
+                        <div class="value">${stats.average_speedup.toFixed(2)}x</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="label">Avg Energy Savings</div>
+                        <div class="value">${(stats.average_energy_savings * 100).toFixed(1)}%</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px;">Routing Decisions</h3>
+                <table class="metrics-table">
+                    <thead>
+                        <tr>
+                            <th>Workload</th>
+                            <th>Chosen Base</th>
+                            <th>Confidence</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            decisions.forEach(({workload, result}) => {
+                html += `
+                    <tr>
+                        <td><strong>${workload}</strong></td>
+                        <td><span style="color: #667eea; font-weight: 600;">${result.chosen_base}</span></td>
+                        <td>${(result.confidence * 100).toFixed(1)}%</td>
+                        <td>${result.reason}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            routerStats.innerHTML = html;
+        }
+
+        // Initialize on page load
+        initWasm();
+    </script>
+</body>
+</html>
